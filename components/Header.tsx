@@ -48,8 +48,7 @@ const Header = () => {
           </div>
 
           <h1 className="hidden font-lato text-[16px] font-bold leading-tight tracking-wide lg:block">
-            DARAKIN ENGINEERING SERVICES & <br />
-            SOLUTIONS LTD.
+            DARAKIN ENGINEERING <br /> SERVICES & SOLUTIONS LTD.
           </h1>
         </Link>
 

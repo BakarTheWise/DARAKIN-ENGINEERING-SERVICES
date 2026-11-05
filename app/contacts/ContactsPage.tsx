@@ -1,11 +1,7 @@
 "use client";
 
-import { useEffect } from "react";
-import {
-  usePathname,
-  useRouter,
-  useSearchParams,
-} from "next/navigation";
+import { useEffect, useState } from "react";
+import { useSearchParams } from "next/navigation";
 import { Clock } from "lucide-react";
 
 import {
@@ -104,9 +100,10 @@ function ContactIcon({ type }: { type: string }) {
 }
 
 const ContactsPage = () => {
-  const router = useRouter();
-  const pathname = usePathname();
   const searchParams = useSearchParams();
+  const [isSubmitting, setIsSubmitting] = useState(false);
+  const [submissionMessage, setSubmissionMessage] = useState("");
+  const [submissionError, setSubmissionError] = useState(false);
 
   /*
    * ============================================================
@@ -169,66 +166,48 @@ const ContactsPage = () => {
     };
   }, [serviceParam]);
 
-  /*
-   * ============================================================
-   * SERVICE DROPDOWN
-   * ============================================================
-   *
-   * Changing the dropdown updates the URL.
-   * Since selectedServiceKey is derived from the URL,
-   * everything updates automatically.
-   */
-  const handleServiceChange = (
-    event: React.ChangeEvent<HTMLSelectElement>
-  ) => {
-    const value = event.target.value;
-
-    const params = new URLSearchParams(
-      searchParams.toString()
-    );
-
-    if (isValidService(value)) {
-      params.set("service", value);
-    } else {
-      params.delete("service");
-    }
-
-    const queryString = params.toString();
-
-    router.replace(
-      queryString
-        ? `${pathname}?${queryString}`
-        : pathname,
-      {
-        scroll: false,
-      }
-    );
-  };
-
-  /*
-   * ============================================================
-   * FORM SUBMISSION
-   * ============================================================
-   *
-   * React 19 uses SubmitEvent instead of the deprecated
-   * FormEvent type.
-   *
-   * Replace the console.log with your API/server action later.
-   */
-  const handleSubmit = (
+  const handleSubmit = async (
     event: React.SubmitEvent<HTMLFormElement>
   ) => {
     event.preventDefault();
-
     const form = event.currentTarget;
+    setIsSubmitting(true);
+    setSubmissionMessage("");
 
-    const formData = new FormData(form);
+    try {
+      const response = await fetch("/api/contact", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(
+          Object.fromEntries(new FormData(form).entries())
+        ),
+      });
+      const result = (await response.json()) as {
+        message?: string;
+        error?: string;
+      };
 
-    console.log(
-      Object.fromEntries(formData.entries())
-    );
+      if (!response.ok) {
+        throw new Error(
+          result.error ?? "We could not send your enquiry. Please try again."
+        );
+      }
 
-    alert("Your enquiry has been submitted.");
+      setSubmissionError(false);
+      setSubmissionMessage(
+        result.message ?? "Your enquiry has been sent."
+      );
+      form.reset();
+    } catch (error) {
+      setSubmissionError(true);
+      setSubmissionMessage(
+        error instanceof Error
+          ? error.message
+          : "We could not send your enquiry. Please try again."
+      );
+    } finally {
+      setIsSubmitting(false);
+    }
   };
 
   return (
@@ -404,7 +383,16 @@ const ContactsPage = () => {
                     sm:text-sm
                   "
                 >
-                  {item.title}
+                  {item.icon === "email" ? (
+                    <a
+                      href="mailto:info@darakinengineering.com"
+                      className="hover:underline"
+                    >
+                      {item.title}
+                    </a>
+                  ) : (
+                    item.title
+                  )}
                 </p>
 
                 <p
@@ -565,10 +553,24 @@ const ContactsPage = () => {
                   sm:grid-cols-2
                 "
               >
+                <div
+                  aria-hidden="true"
+                  className="absolute left-[-9999px]"
+                >
+                  <label htmlFor="website">Website</label>
+                  <input
+                    id="website"
+                    name="website"
+                    type="text"
+                    tabIndex={-1}
+                    autoComplete="off"
+                  />
+                </div>
+
                 {/* FULL NAME */}
                 <div>
                   <label
-                    htmlFor="fullName"
+                    htmlFor="name"
                     className="
                       mb-1.5
                       block
@@ -582,10 +584,12 @@ const ContactsPage = () => {
                   </label>
 
                   <input
-                    id="fullName"
-                    name="fullName"
+                    id="name"
+                    name="name"
                     type="text"
                     required
+                    maxLength={120}
+                    autoComplete="name"
                     placeholder="e.g., Babajide Alao"
                     className="
                       h-11
@@ -626,10 +630,11 @@ const ContactsPage = () => {
 
                   <input
                     id="organisation"
-                    name="organisation"
+                    name="organization"
                     type="text"
-                    required
-                    placeholder="e.g., Lagos State Ministry of Works"
+                    maxLength={160}
+                    autoComplete="organization"
+                    placeholder="Your company or organisation (optional)"
                     className="
                       h-11
                       w-full
@@ -672,6 +677,8 @@ const ContactsPage = () => {
                     name="email"
                     type="email"
                     required
+                    maxLength={254}
+                    autoComplete="email"
                     placeholder="b.alao@organization.gov.ng"
                     className="
                       h-11
@@ -717,6 +724,8 @@ const ContactsPage = () => {
                     id="phone"
                     name="phone"
                     type="tel"
+                    maxLength={40}
+                    autoComplete="tel"
                     placeholder="e.g., +234 803 111 2233"
                     className="
                       h-11
@@ -739,10 +748,10 @@ const ContactsPage = () => {
                   />
                 </div>
 
-                {/* PROJECT TYPE */}
+                {/* SUBJECT */}
                 <div className="sm:col-span-2">
                   <label
-                    htmlFor="projectType"
+                    htmlFor="subject"
                     className="
                       mb-1.5
                       block
@@ -752,76 +761,79 @@ const ContactsPage = () => {
                       sm:text-[11px]
                     "
                   >
-                    Project Type or Enquiry
+                    What would you like to discuss?
                   </label>
 
-                  <div className="relative">
-                    <select
-                      id="projectType"
-                      name="projectType"
-                      required
-                      value={selectedServiceKey}
-                      onChange={handleServiceChange}
-                      className="
-                        h-11
-                        w-full
-                        appearance-none
-                        rounded-md
-                        border
-                        border-slate-200
-                        bg-white
-                        px-3
-                        pr-10
-                        text-[12px]
-                        text-slate-600
-                        outline-none
-                        transition
-                        focus:border-[#092447]
-                        focus:ring-1
-                        focus:ring-[#092447]
-                        sm:text-[13px]
-                      "
-                    >
-                      <option value="" disabled>
-                        Select an infrastructure service
-                        classification
-                      </option>
+                  <input
+                    id="subject"
+                    name="subject"
+                    type="text"
+                    maxLength={160}
+                    defaultValue={selectedService?.label ?? ""}
+                    placeholder="e.g., General enquiry, structural assessment, partnership"
+                    className="
+                      h-11
+                      w-full
+                      rounded-md
+                      border
+                      border-slate-200
+                      bg-white
+                      px-3
+                      text-[12px]
+                      text-slate-800
+                      outline-none
+                      transition
+                      placeholder:text-slate-400
+                      focus:border-[#092447]
+                      focus:ring-1
+                      focus:ring-[#092447]
+                      sm:text-[13px]
+                    "
+                  />
+                </div>
 
-                      {Object.entries(services).map(
-                        ([key, service]) => (
-                          <option
-                            key={key}
-                            value={key}
-                          >
-                            {service.label}
-                          </option>
-                        )
-                      )}
+                {/* PROJECT LOCATION */}
+                <div className="sm:col-span-2">
+                  <label
+                    htmlFor="projectLocation"
+                    className="
+                      mb-1.5
+                      block
+                      text-[10px]
+                      font-medium
+                      text-slate-900
+                      sm:text-[11px]
+                    "
+                  >
+                    Project or Site Location{" "}
+                    <span className="text-slate-400">(Optional)</span>
+                  </label>
 
-                      <option value="other">
-                        Other Enquiry
-                      </option>
-                    </select>
-
-                    <svg
-                      viewBox="0 0 24 24"
-                      fill="none"
-                      className="
-                        pointer-events-none
-                        absolute
-                        right-3
-                        top-1/2
-                        h-3.5
-                        w-3.5
-                        -translate-y-1/2
-                        text-slate-700
-                      "
-                      stroke="currentColor"
-                      strokeWidth="2"
-                    >
-                      <path d="m6 9 6 6 6-6" />
-                    </svg>
-                  </div>
+                  <input
+                    id="projectLocation"
+                    name="projectLocation"
+                    type="text"
+                    maxLength={160}
+                    placeholder="City, state, country, or not applicable"
+                    className="
+                      h-11
+                      w-full
+                      rounded-md
+                      border
+                      border-slate-200
+                      bg-white
+                      px-3
+                      text-[12px]
+                      text-slate-800
+                      outline-none
+                      transition
+                      placeholder:text-slate-400
+                      focus:border-[#092447]
+                      focus:ring-1
+                      focus:ring-[#092447]
+                      sm:text-[13px]
+                    "
+                  />
                 </div>
 
                 {/* MESSAGE */}
@@ -837,18 +849,19 @@ const ContactsPage = () => {
                       sm:text-[11px]
                     "
                   >
-                    Brief Message
+                    Tell us about your enquiry
                   </label>
 
                   <textarea
                     id="message"
                     name="message"
                     required
-                    rows={5}
-                    placeholder="Outline your scope, key challenges, or preferred delivery timeline..."
+                    rows={8}
+                    maxLength={10000}
+                    placeholder="Share as much or as little as you need. For a project, useful details include what you are planning, the current stage, the support you need, and any important timing or challenges. General questions and other enquiries are welcome too."
                     className="
                       w-full
-                      resize-none
+                      resize-y
                       rounded-md
                       border
                       border-slate-200
@@ -869,79 +882,24 @@ const ContactsPage = () => {
                   />
                 </div>
 
-                {/* FILE ATTACHMENT */}
-                <div className="sm:col-span-2">
-                  <label
-                    htmlFor="attachment"
-                    className="
-                      mb-1.5
-                      block
-                      text-[10px]
-                      font-medium
-                      text-slate-900
-                      sm:text-[11px]
-                    "
-                  >
-                    File Attachment{" "}
-                    <span className="text-slate-400">
-                      (Optional)
-                    </span>
-                  </label>
-
-                  <label
-                    htmlFor="attachment"
-                    className="
-                      flex
-                      min-h-11
-                      cursor-pointer
-                      items-center
-                      gap-2
-                      rounded-md
-                      bg-slate-50
-                      px-3
-                      py-2
-                      text-[10px]
-                      text-slate-500
-                      transition
-                      hover:bg-slate-100
-                      sm:text-[11px]
-                    "
-                  >
-                    <svg
-                      viewBox="0 0 24 24"
-                      fill="none"
-                      className="
-                        h-4
-                        w-4
-                        shrink-0
-                        text-[#092447]
-                      "
-                      stroke="currentColor"
-                      strokeWidth="1.8"
-                    >
-                      <path d="m21 11.5-8.7 8.7a5 5 0 0 1-7.1-7.1L14 4.3a3.5 3.5 0 0 1 5 5L10.5 17.8a2 2 0 1 1-2.8-2.8l8.1-8.1" />
-                    </svg>
-
-                    <span>
-                      Attach tender specs, site drafts,
-                      or project brief (PDF, DOCX, ZIP up
-                      to 25MB)
-                    </span>
-                  </label>
-
-                  <input
-                    id="attachment"
-                    name="attachment"
-                    type="file"
-                    accept=".pdf,.doc,.docx,.zip"
-                    className="sr-only"
-                  />
-                </div>
-
                 {/* SUBMIT */}
                 <div className="sm:col-span-2">
+                  {submissionMessage && (
+                    <p
+                      role={submissionError ? "alert" : "status"}
+                      className={`mb-4 text-sm ${
+                        submissionError
+                          ? "text-red-700"
+                          : "text-green-700"
+                      }`}
+                    >
+                      {submissionMessage}
+                    </p>
+                  )}
+
                   <button
                     type="submit"
+                    disabled={isSubmitting}
                     className="
                       inline-flex
                       h-11
@@ -955,6 +913,8 @@ const ContactsPage = () => {
                       text-white
                       transition
                       hover:bg-[#061a34]
+                      disabled:cursor-not-allowed
+                      disabled:opacity-60
                       focus:outline-none
                       focus:ring-2
                       focus:ring-[#092447]
@@ -962,7 +922,7 @@ const ContactsPage = () => {
                       sm:text-xs
                     "
                   >
-                    Send Enquiry
+                    {isSubmitting ? "Sending..." : "Send Enquiry"}
                   </button>
                 </div>
               </div>

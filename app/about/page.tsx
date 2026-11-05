@@ -74,13 +74,7 @@ const AboutPage = () => {
           About Darakin Engineering
         </h1>
         <p className="max-w-xl text-base leading-7 text-[#F5F7FA]/85 sm:text-lg sm:leading-8">
-          Darakin Engineering Services and Solutions Ltd was established to give
-          clients something many projects lack: civil engineering advice that is
-          both technically rigorous and genuinely usable. We work with public and
-          private clients on infrastructure, buildings and multi-disciplinary
-          developments. Our role is not only to produce drawings and reports, but
-          to help you make better decisions, manage interfaces, and keep delivery
-          coherent from the first conversation through to construction.
+          Darakin Engineering Services and Solutions LTD., is a full service civil engineering consultancy and construction firm. We enguage with public and private clients on infrastructure buildings and multi-disciplinary developments. We design, We manage, We build infrastructure projects that empowers communities; including high-rise towers, residential estates, community schools project and essential road systems.
         </p>
       </div>
       <div className="relative z-10 hidden h-[520px] w-[660px] shrink-0 lg:block">
