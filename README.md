@@ -22,7 +22,7 @@ This project uses [`next/font`](https://nextjs.org/docs/app/building-your-applic
 
 ## Contact form email
 
-The contact form sends enquiries to `info@darakinengineering.com` through Resend. Copy `.env.example` to `.env.local`, set `RESEND_API_KEY`, and set `RESEND_FROM_EMAIL` to an address on a domain verified in your Resend account. Add the same variables to your production deployment environment.
+The contact form sends enquiries to `info@darakinengineering.com` through Zoho SMTP. Copy `.env.example` to `.env.local` and set `ZOHO_SMTP_HOST`, `ZOHO_SMTP_PORT`, `ZOHO_SMTP_USER`, and `ZOHO_SMTP_PASSWORD` using the server details shown in your Zoho Mail account. Use an app-specific password if your Zoho account has two-factor authentication enabled. Add the same variables to your production deployment environment; never commit the real password.
 
 ## Learn More
 

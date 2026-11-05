@@ -1,3 +1,5 @@
+import nodemailer from "nodemailer";
+
 const recipient = "info@darakinengineering.com";
 
 type ContactField =
@@ -117,12 +119,14 @@ export async function POST(request: Request) {
     );
   }
 
-  const apiKey = process.env.RESEND_API_KEY;
-  const from = process.env.RESEND_FROM_EMAIL;
+  const host = process.env.ZOHO_SMTP_HOST;
+  const port = Number(process.env.ZOHO_SMTP_PORT);
+  const username = process.env.ZOHO_SMTP_USER;
+  const password = process.env.ZOHO_SMTP_PASSWORD;
 
-  if (!apiKey || !from) {
+  if (!host || !Number.isInteger(port) || !username || !password) {
     console.error(
-      "Contact form email is not configured. Set RESEND_API_KEY and RESEND_FROM_EMAIL."
+      "Contact form email is not configured. Set ZOHO_SMTP_HOST, ZOHO_SMTP_PORT, ZOHO_SMTP_USER, and ZOHO_SMTP_PASSWORD."
     );
     return Response.json(
       {
@@ -151,34 +155,33 @@ export async function POST(request: Request) {
   ].join("\n");
 
   try {
-    const response = await fetch("https://api.resend.com/emails", {
-      method: "POST",
-      headers: {
-        Authorization: `Bearer ${apiKey}`,
-        "Content-Type": "application/json",
+    const transporter = nodemailer.createTransport({
+      host,
+      port,
+      secure: port === 465,
+      auth: {
+        user: username,
+        pass: password,
       },
-      body: JSON.stringify({
-        from,
-        to: [recipient],
-        reply_to: email,
-        subject: `Website enquiry: ${safeSubject}`,
-        text,
-      }),
     });
 
-    if (!response.ok) {
-      console.error(
-        `Resend rejected the contact form email with status ${response.status}.`
-      );
-      return Response.json(
-        { error: "We could not send your enquiry right now. Please try again later." },
-        { status: 502 }
-      );
-    }
+    await transporter.sendMail({
+      from: username,
+      to: recipient,
+      replyTo: email,
+      subject: `Website enquiry: ${safeSubject}`,
+      text,
+    });
   } catch (error) {
-    console.error("Unable to reach Resend while sending a contact enquiry.", error);
+    console.error(
+      "Unable to send contact enquiry through Zoho SMTP.",
+      error instanceof Error ? error.message : "Unknown SMTP error."
+    );
     return Response.json(
-      { error: "We could not send your enquiry right now. Please try again later." },
+      {
+        error:
+          "We could not send your enquiry right now. Please try again later.",
+      },
       { status: 502 }
     );
   }
