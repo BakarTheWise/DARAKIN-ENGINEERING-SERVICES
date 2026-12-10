@@ -98,8 +98,7 @@ export default function Footer() {
 
             <address className="not-italic text-[14px] leading-[1.8]">
               <h2 className="text-gray-300">Registered Office Address:</h2>
-              <p>Tpumpy Estate Phase 12</p>
-              <p>Plot 01, Abuja.</p>
+              <p>No 50 Ebitu Ukiwe St Jabi Abuja</p>
 
               <h2 className="text-gray-300">Corporate Credentials:</h2>
               <p>COREN Registered</p>

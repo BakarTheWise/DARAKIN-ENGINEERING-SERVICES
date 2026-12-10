@@ -285,25 +285,6 @@ const ContactsPage = () => {
               requires.
             </p>
 
-            <p
-              className="
-                mx-auto
-                mt-1
-                max-w-4xl
-                text-sm
-                leading-6
-                text-white
-                sm:text-base
-                sm:leading-7
-                md:text-lg
-                md:leading-8
-              "
-            >
-              No long questionnaires, no obligation. Just
-              an honest discussion about scope, timing and
-              how we can help — or whether someone else is
-              a better fit.
-            </p>
           </div>
         </div>
       </section>
